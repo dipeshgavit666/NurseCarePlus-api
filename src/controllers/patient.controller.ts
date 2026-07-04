@@ -16,7 +16,6 @@ export async function createPatient(req: Request, res: Response) {
     return res.status(401).json({ message: "Unauthorized" });
   }
   const userId = req.user._id;
-  // Create a user account for the patient
   const tempPassword = await bcrypt.hash(Math.random().toString(36), 10);
   const email = `patient_${Date.now()}@nursecare.internal`;
   const userDoc = await User.create({
@@ -38,7 +37,6 @@ export async function createPatient(req: Request, res: Response) {
     emergencyContacts: emergencyContacts || [],
   });
 
-  // Generate QR code
   const qrPayload = JSON.stringify({
     patientId: patient._id,
     code: inviteCode,
@@ -54,7 +52,6 @@ export async function getPatients(req: Request, res: Response) {
   if (!req.user) {
     return res.status(401).json({ message: "Unauthorized" });
   }
-
   const patients = await Patient.find({ nurseId: req.user._id }).sort({
     createdAt: -1,
   });
@@ -80,5 +77,37 @@ export async function linkFamily(req: Request, res: Response) {
     patient.linkedFamilyIds.push(req.user._id);
     await patient.save();
   }
+  res.json({ patient });
+}
+
+export async function updateDiet(req: Request, res: Response) {
+  const { eat, avoid } = req.body as { eat?: string[]; avoid?: string[] };
+
+  if (!Array.isArray(eat) || !Array.isArray(avoid)) {
+    return res
+      .status(400)
+      .json({ message: "eat and avoid must be arrays of strings" });
+  }
+
+  const patient = await Patient.findByIdAndUpdate(
+    req.params.id,
+    { customDiet: { eat, avoid } },
+    { new: true },
+  );
+  if (!patient) return res.status(404).json({ message: "Patient not found" });
+  res.json({ patient });
+}
+
+export async function updateHealthStatus(req: Request, res: Response) {
+  const { healthStatus } = req.body;
+  if (!["stable", "monitor", "critical"].includes(healthStatus)) {
+    return res.status(400).json({ message: "Invalid health status" });
+  }
+  const patient = await Patient.findByIdAndUpdate(
+    req.params.id,
+    { healthStatus },
+    { new: true },
+  );
+  if (!patient) return res.status(404).json({ message: "Patient not found" });
   res.json({ patient });
 }
