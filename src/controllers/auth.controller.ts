@@ -4,11 +4,9 @@ import * as jwt from "jsonwebtoken";
 import QRCode from "qrcode";
 import User from "../models/User";
 import Patient from "../models/Patient";
-// import { AuthRequest } from "@/types/express";
 
 function signToken(id: string) {
   const secret: string = process.env.JWT_SECRET || "secret";
-  // process.env values are strings; cast expiresIn to any to satisfy jwt type expectations
   const options: jwt.SignOptions = {
     expiresIn: (process.env.JWT_EXPIRES_IN || "30d") as any,
   };
@@ -50,7 +48,6 @@ export async function login(req: Request, res: Response) {
 }
 
 export async function qrLogin(req: Request, res: Response) {
-  // QR encodes: { patientId, code }
   const { qrData } = req.body;
   const { patientId } = JSON.parse(qrData);
   const patient = await Patient.findById(patientId).populate("userId");

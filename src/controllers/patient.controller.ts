@@ -3,14 +3,14 @@ import bcrypt from "bcryptjs";
 import QRCode from "qrcode";
 import User from "../models/User";
 import Patient from "../models/Patient";
-// import { AuthRequest } from "../middleware/auth";
 
 function generateInviteCode(): string {
   return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
 export async function createPatient(req: Request, res: Response) {
-  const { name, age, diagnosis, diagnosisDetails, emergencyContacts } = req.body;
+  const { name, age, diagnosis, diagnosisDetails, emergencyContacts } =
+    req.body;
 
   if (!req.user) {
     return res.status(401).json({ message: "Unauthorized" });
@@ -19,19 +19,30 @@ export async function createPatient(req: Request, res: Response) {
   // Create a user account for the patient
   const tempPassword = await bcrypt.hash(Math.random().toString(36), 10);
   const email = `patient_${Date.now()}@nursecare.internal`;
-  const userDoc = await User.create({ name, email, password: tempPassword, role: "patient" });
+  const userDoc = await User.create({
+    name,
+    email,
+    password: tempPassword,
+    role: "patient",
+  });
 
   const inviteCode = generateInviteCode();
   const patient = await Patient.create({
     userId: userDoc._id,
-    name, age, diagnosis, diagnosisDetails,
+    name,
+    age,
+    diagnosis,
+    diagnosisDetails,
     nurseId: req.user._id,
     inviteCode,
     emergencyContacts: emergencyContacts || [],
   });
 
   // Generate QR code
-  const qrPayload = JSON.stringify({ patientId: patient._id, code: inviteCode });
+  const qrPayload = JSON.stringify({
+    patientId: patient._id,
+    code: inviteCode,
+  });
   const qrCode = await QRCode.toDataURL(qrPayload);
   patient.qrCode = qrCode;
   await patient.save();
@@ -44,7 +55,9 @@ export async function getPatients(req: Request, res: Response) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
-  const patients = await Patient.find({ nurseId: req.user._id }).sort({ createdAt: -1 });
+  const patients = await Patient.find({ nurseId: req.user._id }).sort({
+    createdAt: -1,
+  });
   res.json({ patients });
 }
 
