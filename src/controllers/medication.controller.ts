@@ -3,7 +3,7 @@ import Medication from "../models/Medication";
 import MedicationLog from "../models/MedicationLog";
 import Patient from "../models/Patient";
 import { notificationService } from "../services/notification.service";
-// import { AuthRequest } from "../middleware/auth";
+import mongoose from "mongoose";
 import cloudinary from "../config/cloudinary";
 import multer from "multer";
 
@@ -12,8 +12,31 @@ export const upload = multer({ storage: multer.memoryStorage() });
 
 // ── Create medication (nurse) ─────────────────────────────────
 export async function createMedication(req: Request, res: Response) {
-  const medication = await Medication.create(req.body);
-  res.status(201).json({ medication });
+  try {
+    const { patientId, name, dose, schedule } = req.body;
+
+    if (!patientId || !mongoose.Types.ObjectId.isValid(patientId)) {
+      return res.status(400).json({ message: "A valid patientId is required" });
+    }
+    if (!name || !dose) {
+      return res
+        .status(400)
+        .json({ message: "Medicine name and dose are required" });
+    }
+    if (!Array.isArray(schedule) || schedule.length === 0) {
+      return res
+        .status(400)
+        .json({ message: "At least one schedule time is required" });
+    }
+
+    const medication = await Medication.create(req.body);
+    res.status(201).json({ medication });
+  } catch (err: any) {
+    console.error("createMedication error:", err);
+    res
+      .status(400)
+      .json({ message: err.message || "Failed to create medication" });
+  }
 }
 
 // ── Get all active medications for a patient ──────────────────
